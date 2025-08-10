@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOPIAI v1.0.2 - Revolutionary AI Student Tool</title>
+    
+    <!-- Three.js CDN for 3D Character -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    
+    <!-- Pico.css for clean semantic elements -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    
+    <style>
+        :root {
+            /* SOPIAI Color Palette - Based on app icon aesthetic */
+            --primary-cyan: #00ffff;
+            --primary-blue: #0066ff;
+            --neon-green: #00ff88;
+            --deep-dark: #0a0a0f;
+            --dark-bg: #1a1a2e;
+            --accent-purple: #6600ff;
+            --gradient-main: linear-gradient(135deg, var(--primary-cyan) 0%, var(--primary-blue) 50%, var(--accent-purple) 100%);
+            --glass-bg: rgba(0, 255, 255, 0.1);
+            --glass-border: rgba(0, 255, 255, 0.3);
+            --text-glow: 0 0 10px var(--primary-cyan);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--deep-dark);
+            color: #ffffff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            opacity: 0.3;
+        }
+
+        .neural-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 25% 25%, var(--primary-cyan) 1px, transparent 1px),
+                radial-gradient(circle at 75% 75%, var(--neon-green) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.1;
+            z-index: -1;
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.1; }
+            50% { opacity: 0.2; }
+        }
+
+        /* Header Styles */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 10, 15, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 1000;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            background: var(--gradient-main);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: var(--text-glow);
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--primary-cyan);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: var(--primary-cyan);
+            color: var(--deep-dark);
+            box-shadow: 0 0 20px var(--primary-cyan);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: var(--gradient-main);
+            border: none;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Main Container */
+        .main-container {
+            margin-top: 80px;
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 2rem;
+            padding: 2rem;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            height: fit-content;
+        }
+
+        .sidebar h3 {
+            color: var(--primary-cyan);
+            text-shadow: var(--text-glow);
+            margin-bottom: 1rem;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .nav-menu li {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-menu a {
+            color: #ffffff;
+            text-decoration: none;
+            padding: 0.5rem;
+            display: block;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-menu a:hover, .nav-menu a.active {
+            background: var(--glass-border);
+            color: var(--primary-cyan);
+            transform: translateX(5px);
+        }
+
+        /* Main Content Area */
+        .content-area {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            min-height: 600px;
+        }
+
+        /* 3D Character Container */
+        .character-container {
+            width: 100%;
+            height: 300px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 2rem 0;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+        }
+
+        /* Dashboard Widgets */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .widget {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .widget:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 255, 255, 0.2);
+        }
+
+        .widget h4 {
+            color: var(--primary-cyan);
+            text-shadow: var(--text-glow);
+            margin-bottom: 1rem;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: var(--primary-cyan);
+            margin-bottom: 0.5rem;
+            text-shadow: var(--text-glow);
+        }
+
+        .form-control {
+            width: 100%;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-cyan);
+            box-shadow: 0 0 10px var(--primary-cyan);
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* AI Feature Sections */
+        .ai-feature {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .ai-feature h3 {
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green);
+            margin-bottom: 1rem;
+        }
+
+        .feature-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--gradient-main);
+            border: none;
+            color: white;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Response Areas */
+        .response-area {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            min-height: 100px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Right Panel */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .panel-widget {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-widget h4 {
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green);
+            margin-bottom: 1rem;
+        }
+
+        /* Notifications */
+        .notification {
+            background: var(--glass-bg);
+            border-left: 4px solid var(--primary-cyan);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            opacity: 0;
+            animation: slideIn 0.3s ease forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .notification.error {
+            border-left-color: #ff4444;
+        }
+
+        .notification.success {
+            border-left-color: var(--neon-green);
+        }
+
+        /* Gamification Elements */
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-main);
+            transition: width 0.3s ease;
+        }
+
+        .badges-container {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .badge {
+            background: var(--gradient-main);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: inline-block;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 5px rgba(0, 255, 255, 0.5); }
+            to { box-shadow: 0 0 20px rgba(0, 255, 255, 0.8); }
+        }
+
+        /* Community Features */
+        .forum-post {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .forum-post h5 {
+            color: var(--primary-cyan);
+            margin-bottom: 0.5rem;
+        }
+
+        .forum-post .meta {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Search Features */
+        .search-container {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--glass-bg);
+            border: 2px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 1rem 1.5rem;
+            color: white;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-cyan);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--dark-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            z-index: 100;
+            display: none;
+        }
+
+        .search-suggestion {
+            padding: 1rem;
+            cursor: pointer;
+            border-bottom: 1px solid var(--glass-border);
+            transition: all 0.3s ease;
+        }
+
+        .search-suggestion:hover {
+            background: var(--glass-bg);
+            color: var(--primary-cyan);
+        }
+
+        /* Accessibility Features */
+        .text-size-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+
+        .text-size-btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+
+            .sidebar, .right-panel {
+                order: 2;
+            }
+
+            .content-area {
+                order: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 1rem;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .nav-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .feature-tabs {
+                justify-content: center;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Dark/Light Mode Toggle */
+        .theme-toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            background: var(--primary-cyan);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px var(--primary-cyan);
+        }
+
+        .theme-toggle.light::after {
+            transform: translateX(28px);
+            background: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        /* Loading States */
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .spinner {
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-left: 2px solid var(--primary-cyan);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Hidden class for tab content */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Neural Grid Background -->
+    <div class="neural-grid"></div>
+    
+    <!-- 3D Background Canvas -->
+    <canvas class="bg-canvas" id="bgCanvas"></canvas>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">SOPIAI v1.0.2</div>
+        <div class="nav-controls">
+            <div class="theme-toggle" id="themeToggle"></div>
+            <button class="btn" id="profileBtn">Profile</button>
+            <button class="btn" id="settingsBtn">Settings</button>
+            <button class="btn" id="helpBtn">Help</button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <h3>Navigation</h3>
+            <ul class="nav-menu">
+                <li><a href="#" class="nav-link active" data-section="dashboard">🏠 Dashboard</a></li>
+                <li><a href="#" class="nav-link" data-section="ai-features">🤖 AI Features</a></li>
+                <li><a href="#" class="nav-link" data-section="character">👤 3D Character</a></li>
+                <li><a href="#" class="nav-link" data-section="community">🌐 Community</a></li>
+                <li><a href="#" class="nav-link" data-section="search">🔍 Smart Search</a></li>
+                <li><a href="#" class="nav-link" data-section="gamification">🏆 Achievements</a></li>
+                <li><a href="#" class="nav-link" data-section="settings">⚙️ Settings</a></li>
+                <li><a href="#" class="nav-link" data-section="tutorials">📚 Tutorials</a></li>
+            </ul>
+
+            <!-- User Stats Widget -->
+            <div class="panel-widget" style="margin-top: 2rem;">
+                <h4>Your Progress</h4>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="userProgress" style="width: 0%"></div>
+                </div>
+                <p>Level: <span id="userLevel">1</span></p>
+                <p>Points: <span id="userPoints">0</span></p>
+                <div class="badges-container" id="userBadges"></div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="content-area">
+            <!-- Dashboard Section -->
+            <section id="dashboard-section" class="section active">
+                <h2>Welcome to SOPIAI v1.0.2</h2>
+                <p>Your revolutionary AI-powered student companion with advanced 3D interface and comprehensive learning tools.</p>
+
+                <!-- 3D Character Container -->
+                <div class="character-container">
+                    <canvas id="characterCanvas" style="width: 100%; height: 100%;"></canvas>
+                </div>
+
+                <!-- Dashboard Widgets -->
+                <div class="dashboard-grid" id="dashboardWidgets">
+                    <div class="widget" draggable="true">
+                        <h4>🚀 Quick Actions</h4>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                            <button class="btn btn-primary" onclick="switchSection('ai-features')">AI Tools</button>
+                            <button class="btn" onclick="switchSection('search')">Smart Search</button>
+                            <button class="btn" onclick="switchSection('community')">Community</button>
+                        </div>
+                    </div>
+
+                    <div class="widget" draggable="true">
+                        <h4>📊 Today's Activity</h4>
+                        <p>AI Requests: <span id="todayRequests">0</span></p>
+                        <p>Code Generated: <span id="todayCode">0</span> snippets</p>
+                        <p>Content Created: <span id="todayContent">0</span> articles</p>
+                    </div>
+
+                    <div class="widget" draggable="true">
+                        <h4>🎯 Personalized Recommendations</h4>
+                        <div id="recommendations">
+                            <p>Loading personalized content...</p>
+                        </div>
+                        <button class="btn" onclick="loadRecommendations()">Refresh Recommendations</button>
+                    </div>
+
+                    <div class="widget" draggable="true">
+                        <h4>📝 Recent Activity</h4>
+                        <div id="recentActivity">
+                            <p>No recent activity</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AI Features Section -->
+            <section id="ai-features-section" class="section hidden">
+                <h2>AI-Powered Features</h2>
+                
+                <div class="feature-tabs">
+                    <button class="tab-btn active" data-tab="code-gen">Code Generation</button>
+                    <button class="tab-btn" data-tab="content-creation">Content Creation</button>
+                    <button class="tab-btn" data-tab="data-analysis">Data Analysis</button>
+                    <button class="tab-btn" data-tab="translation">Translation</button>
+                    <button class="tab-btn" data-tab="tts">Text-to-Speech</button>
+                </div>
+
+                <!-- Code Generation Tab -->
+                <div id="code-gen" class="tab-content active">
+                    <div class="ai-feature">
+                        <h3>🔧 AI Code Generation</h3>
+                        <div class="form-group">
+                            <label for="codeQuery">Describe what code you need:</label>
+                            <textarea id="codeQuery" class="form-control" placeholder="e.g., Create a function to sort an array of objects by date"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="codeLanguage">Programming Language:</label>
+                            <select id="codeLanguage" class="form-control">
+                                <option value="python">Python</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="java">Java</option>
+                                <option value="cpp">C++</option>
+                                <option value="html">HTML</option>
+                                <option value="css">CSS</option>
+                                <option value="sql">SQL</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="generateCode()">Generate Code</button>
+                        <div class="response-area" id="codeResponse"></div>
+                    </div>
+                </div>
+
+                <!-- Content Creation Tab -->
+                <div id="content-creation" class="tab-content hidden">
+                    <div class="ai-feature">
+                        <h3>📝 AI Content Creation</h3>
+                        <div class="form-group">
+                            <label for="contentType">Content Type:</label>
+                            <select id="contentType" class="form-control">
+                                <option value="article">Article</option>
+                                <option value="essay">Essay</option>
+                                <option value="blog-post">Blog Post</option>
+                                <option value="research-paper">Research Paper</option>
+                                <option value="summary">Summary</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="contentTopic">Topic:</label>
+                            <input type="text" id="contentTopic" class="form-control" placeholder="Enter your topic">
+                        </div>
+                        <div class="form-group">
+                            <label for="contentTone">Tone:</label>
+                            <select id="contentTone" class="form-control">
+                                <option value="professional">Professional</option>
+                                <option value="casual">Casual</option>
+                                <option value="academic">Academic</option>
+                                <option value="creative">Creative</option>
+                                <option value="persuasive">Persuasive</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="createContent()">Create Content</button>
+                        <div class="response-area" id="contentResponse"></div>
+                    </div>
+                </div>
+
+                <!-- Data Analysis Tab -->
+                <div id="data-analysis" class="tab-content hidden">
+                    <div class="ai-feature">
+                        <h3>📊 AI Data Analysis</h3>
+                        <div class="form-group">
+                            <label for="analysisType">Analysis Type:</label>
+                            <select id="analysisType" class="form-control">
+                                <option value="general">General Analysis</option>
+                                <option value="statistical">Statistical Analysis</option>
+                                <option value="trend">Trend Analysis</option>
+                                <option value="predictive">Predictive Analysis</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="dataInput">Data (CSV, JSON, or text format):</label>
+                            <textarea id="dataInput" class="form-control" placeholder="Paste your data here..." style="min-height: 150px;"></textarea>
+                        </div>
+                        <button class="btn btn-primary" onclick="analyzeData()">Analyze Data</button>
+                        <div class="response-area" id="analysisResponse"></div>
+                    </div>
+                </div>
+
+                <!-- Translation Tab -->
+                <div id="translation" class="tab-content hidden">
+                    <div class="ai-feature">
+                        <h3>🌍 AI Translation</h3>
+                        <div class="form-group">
+                            <label for="sourceLanguage">Source Language:</label>
+                            <select id="sourceLanguage" class="form-control">
+                                <option value="auto">Auto-detect</option>
+                                <option value="english">English</option>
+                                <option value="spanish">Spanish</option>
+                                <option value="french">French</option>
+                                <option value="german">German</option>
+                                <option value="chinese">Chinese</option>
+                                <option value="japanese">Japanese</option>
+                                <option value="korean">Korean</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="targetLanguage">Target Language:</label>
+                            <select id="targetLanguage" class="form-control">
+                                <option value="english">English</option>
+                                <option value="spanish">Spanish</option>
+                                <option value="french">French</option>
+                                <option value="german">German</option>
+                                <option value="chinese">Chinese</option>
+                                <option value="japanese">Japanese</option>
+                                <option value="korean">Korean</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="translationText">Text to Translate:</label>
+                            <textarea id="translationText" class="form-control" placeholder="Enter text to translate"></textarea>
+                        </div>
+                        <button class="btn btn-primary" onclick="translateText()">Translate</button>
+                        <div class="response-area" id="translationResponse"></div>
+                    </div>
+                </div>
+
+                <!-- Text-to-Speech Tab -->
+                <div id="tts" class="tab-content hidden">
+                    <div class="ai-feature">
+                        <h3>🔊 Text-to-Speech</h3>
+                        <div class="form-group">
+                            <label for="ttsText">Text to Convert to Speech:</label>
+                            <textarea id="ttsText" class="form-control" placeholder="Enter text to convert to speech"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="voiceType">Voice Type:</label>
+                            <select id="voiceType" class="form-control">
+                                <option value="default">Default</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="robotic">Robotic</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="speechSpeed">Speed:</label>
+                            <input type="range" id="speechSpeed" min="0.5" max="2" step="0.1" value="1" class="form-control">
+                            <span id="speedValue">1.0x</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="convertToSpeech()">Convert to Speech</button>
+                        <div class="response-area" id="ttsResponse"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3D Character Section -->
+            <section id="character-section" class="section hidden">
+                <h2>3D Virtual Assistant</h2>
+                <div class="character-container" style="height: 400px;">
+                    <canvas id="mainCharacterCanvas" style="width: 100%; height: 100%;"></canvas>
+                </div>
+                
+                <div class="ai-feature">
+                    <h3>Character Customization</h3>
+                    <div class="form-group">
+                        <label for="characterTheme">Character Theme:</label>
+                        <select id="characterTheme" class="form-control" onchange="updateCharacterTheme()">
+                            <option value="default">Default</option>
+                            <option value="cyberpunk">Cyberpunk</option>
+                            <option value="elegant">Elegant</option>
+                            <option value="futuristic">Futuristic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="characterColor">Primary Color:</label>
+                        <input type="color" id="characterColor" value="#00ffff" class="form-control" onchange="updateCharacterColor()">
+                    </div>
+                    <button class="btn btn-primary" onclick="character.wave()">Wave Animation</button>
+                    <button class="btn" onclick="character.pointToElement('#dashboard')">Point to Dashboard</button>
+                    <button class="btn" onclick="character.celebrate()">Celebrate</button>
+                </div>
+            </section>
+
+            <!-- Smart Search Section -->
+            <section id="search-section" class="section hidden">
+                <h2>Advanced Smart Search</h2>
+                
+                <div class="search-container">
+                    <input type="text" class="search-input" id="smartSearchInput" placeholder="Search anything with AI-powered intelligence..." onkeyup="performSmartSearch()" onkeypress="handleSearchKeypress(event)">
+                    <div class="search-suggestions" id="searchSuggestions"></div>
+                </div>
+
+                <div class="ai-feature">
+                    <h3>Search Filters</h3>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                        <button class="btn filter-btn active" data-filter="all">All</button>
+                        <button class="btn filter-btn" data-filter="code">Code</button>
+                        <button class="btn filter-btn" data-filter="content">Content</button>
+                        <button class="btn filter-btn" data-filter="research">Research</button>
+                        <button class="btn filter-btn" data-filter="tutorials">Tutorials</button>
+                    </div>
+                    
+                    <div class="response-area" id="searchResults">
+                        <p>Enter a search query to get AI-powered results with intelligent suggestions.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Community Section -->
+            <section id="community-section" class="section hidden">
+                <h2>Community Forums</h2>
+                
+                <div class="ai-feature">
+                    <h3>Create New Post</h3>
+                    <div class="form-group">
+                        <label for="postTitle">Post Title:</label>
+                        <input type="text" id="postTitle" class="form-control" placeholder="Enter post title">
+                    </div>
+                    <div class="form-group">
+                        <label for="postContent">Content:</label>
+                        <textarea id="postContent" class="form-control" placeholder="Share your thoughts, questions, or ideas..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="createForumPost()">Post to Community</button>
+                </div>
+
+                <div class="ai-feature">
+                    <h3>Recent Discussions</h3>
+                    <div id="forumThreads">
+                        <p>Loading community discussions...</p>
+                    </div>
+                    <button class="btn" onclick="loadForumThreads()">Refresh Discussions</button>
+                </div>
+            </section>
+
+            <!-- Gamification Section -->
+            <section id="gamification-section" class="section hidden">
+                <h2>Achievements & Progress</h2>
+                
+                <div class="dashboard-grid">
+                    <div class="widget">
+                        <h4>🏆 Your Achievements</h4>
+                        <div id="achievementsList">
+                            <p>Complete actions to earn achievements!</p>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h4>📊 Statistics</h4>
+                        <p>Total Points: <span id="totalPoints">0</span></p>
+                        <p>Current Level: <span id="currentLevel">1</span></p>
+                        <p>Daily Streak: <span id="dailyStreak">0</span> days</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="levelProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🎯 Daily Challenges</h4>
+                        <div id="dailyChallenges">
+                            <div class="challenge">✅ Use AI Code Generation (10 points)</div>
+                            <div class="challenge">⏳ Create content with AI (15 points)</div>
+                            <div class="challenge">⏳ Participate in community (20 points)</div>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🥇 Leaderboard</h4>
+                        <div id="leaderboard">
+                            <div class="leaderboard-entry">1. You - 0 points</div>
+                            <div class="leaderboard-entry">2. AI Student - 150 points</div>
+                            <div class="leaderboard-entry">3. Code Master - 120 points</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings-section" class="section hidden">
+                <h2>Settings & Preferences</h2>
+                
+                <div class="dashboard-grid">
+                    <div class="widget">
+                        <h4>🎨 Appearance</h4>
+                        <div class="form-group">
+                            <label for="themeSelector">Theme:</label>
+                            <select id="themeSelector" class="form-control" onchange="changeTheme()">
+                                <option value="dark">Dark (Cyberpunk)</option>
+                                <option value="light">Light</option>
+                                <option value="blue">Ocean Blue</option>
+                                <option value="purple">Cosmic Purple</option>
+                            </select>
+                        </div>
+                        <div class="text-size-controls">
+                            <button class="text-size-btn" onclick="adjustTextSize(-1)">A-</button>
+                            <button class="text-size-btn" onclick="adjustTextSize(0)">A</button>
+                            <button class="text-size-btn" onclick="adjustTextSize(1)">A+</button>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🔔 Notifications</h4>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="emailNotifications" checked> Email Notifications
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="pushNotifications" checked> Push Notifications
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="achievementNotifications" checked> Achievement Alerts
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🔒 Privacy & Security</h4>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="dataCollection"> Allow Data Collection for Personalization
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="publicProfile"> Public Profile
+                            </label>
+                        </div>
+                        <button class="btn" onclick="exportUserData()">Export My Data</button>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🎤 Voice Settings</h4>
+                        <div class="form-group">
+                            <label for="defaultVoice">Default Voice:</label>
+                            <select id="defaultVoice" class="form-control">
+                                <option value="default">Default</option>
+                                <option value="male">Male Voice</option>
+                                <option value="female">Female Voice</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="defaultSpeed">Speech Speed:</label>
+                            <input type="range" id="defaultSpeed" min="0.5" max="2" step="0.1" value="1" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="widget" style="margin-top: 2rem;">
+                    <h4>💾 Save Settings</h4>
+                    <button class="btn btn-primary" onclick="saveUserSettings()">Save All Settings</button>
+                    <button class="btn" onclick="resetToDefaults()">Reset to Defaults</button>
+                </div>
+            </section>
+
+            <!-- Tutorials Section -->
+            <section id="tutorials-section" class="section hidden">
+                <h2>Interactive Tutorials & Help</h2>
+                
+                <div class="dashboard-grid">
+                    <div class="widget">
+                        <h4>🚀 Getting Started</h4>
+                        <p>Learn the basics of SOPIAI and discover all its powerful features.</p>
+                        <button class="btn btn-primary" onclick="startTutorial('basics')">Start Basic Tutorial</button>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🤖 AI Features Guide</h4>
+                        <p>Master all AI-powered tools including code generation, content creation, and more.</p>
+                        <button class="btn btn-primary" onclick="startTutorial('ai-features')">Learn AI Features</button>
+                    </div>
+
+                    <div class="widget">
+                        <h4>👤 3D Character Guide</h4>
+                        <p>Customize and interact with your 3D virtual assistant.</p>
+                        <button class="btn btn-primary" onclick="startTutorial('character')">Character Tutorial</button>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🌐 Community Guide</h4>
+                        <p>Connect with other users, share content, and collaborate.</p>
+                        <button class="btn btn-primary" onclick="startTutorial('community')">Community Tutorial</button>
+                    </div>
+
+                    <div class="widget">
+                        <h4>❓ FAQ & Help Center</h4>
+                        <div id="helpArticles">
+                            <details>
+                                <summary>How do I use the AI code generation?</summary>
+                                <p>Navigate to AI Features → Code Generation, describe what you need, select your programming language, and click Generate Code.</p>
+                            </details>
+                            <details>
+                                <summary>Can I customize the 3D character?</summary>
+                                <p>Yes! Go to the 3D Character section to change themes, colors, and animations.</p>
+                            </details>
+                            <details>
+                                <summary>How does the gamification system work?</summary>
+                                <p>You earn points by using features, completing challenges, and participating in the community. Points help you level up and unlock achievements.</p>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h4>🎥 Video Tutorials</h4>
+                        <p>Watch comprehensive video guides for advanced features.</p>
+                        <button class="btn" onclick="openVideoTutorials()">Watch Videos</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Right Panel -->
+        <aside class="right-panel">
+            <!-- Notifications Widget -->
+            <div class="panel-widget">
+                <h4>🔔 Notifications</h4>
+                <div id="notificationsList">
+                    <p>No new notifications</p>
+                </div>
+                <button class="btn" onclick="markAllNotificationsRead()">Mark All Read</button>
+            </div>
+
+            <!-- Quick Stats Widget -->
+            <div class="panel-widget">
+                <h4>📊 Quick Stats</h4>
+                <p>Today's AI Requests: <span id="todayAiRequests">0</span></p>
+                <p>Community Posts: <span id="todayPosts">0</span></p>
+                <p>Achievement Points: <span id="todayPoints">0</span></p>
+            </div>
+
+            <!-- Quick Actions Widget -->
+            <div class="panel-widget">
+                <h4>⚡ Quick Actions</h4>
+                <button class="btn" onclick="showFeedbackModal()" style="width: 100%; margin-bottom: 0.5rem;">📝 Give Feedback</button>
+                <button class="btn" onclick="shareToSocial()" style="width: 100%; margin-bottom: 0.5rem;">📤 Share SOPIAI</button>
+                <button class="btn" onclick="exportContent()" style="width: 100%;">💾 Export Data</button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedbackModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 2000;">
+        <div class="modal-content" style="background: var(--dark-bg); border: 1px solid var(--glass-border); border-radius: 15px; margin: 5% auto; padding: 2rem; width: 80%; max-width: 500px;">
+            <h3>📝 Feedback & Rating</h3>
+            <div class="form-group">
+                <label for="feedbackFeature">Feature:</label>
+                <select id="feedbackFeature" class="form-control">
+                    <option value="general">General</option>
+                    <option value="ai-features">AI Features</option>
+                    <option value="character">3D Character</option>
+                    <option value="community">Community</option>
+                    <option value="ui">User Interface</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="feedbackRating">Rating:</label>
+                <div id="starRating" style="display: flex; gap: 0.25rem; font-size: 2rem; cursor: pointer;">
+                    <span class="star" data-rating="1">☆</span>
+                    <span class="star" data-rating="2">☆</span>
+                    <span class="star" data-rating="3">☆</span>
+                    <span class="star" data-rating="4">☆</span>
+                    <span class="star" data-rating="5">☆</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="feedbackComment">Comments:</label>
+                <textarea id="feedbackComment" class="form-control" placeholder="Share your thoughts and suggestions..."></textarea>
+            </div>
+            <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                <button class="btn" onclick="closeFeedbackModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitFeedback()">Submit Feedback</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state management
+        const AppState = {
+            currentSection: 'dashboard',
+            currentUser: null,
+            notifications: [],
+            settings: {
+                theme: 'dark',
+                textSize: 1,
+                voiceType: 'default',
+                speechSpeed: 1.0
+            },
+            stats: {
+                todayRequests: 0,
+                todayCode: 0,
+                todayContent: 0,
+                points: 0,
+                level: 1
+            }
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            console.log('🚀 Initializing SOPIAI v1.0.2...');
+            
+            // Load user settings
+            loadUserSettings();
+            
+            // Initialize 3D background
+            init3DBackground();
+            
+            // Initialize 3D character
+            initializeCharacter();
+            
+            // Load user data
+            loadUserData();
+            
+            // Load recommendations
+            loadRecommendations();
+            
+            // Load notifications
+            loadNotifications();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Load forum threads
+            loadForumThreads();
+            
+            console.log('✅ SOPIAI v1.0.2 initialized successfully');
+            
+            // Show welcome notification
+            showNotification('Welcome to SOPIAI v1.0.2! 🚀', 'success');
+        }
+
+        function setupEventListeners() {
+            // Navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const section = link.dataset.section;
+                    switchSection(section);
+                });
+            });
+
+            // Tab switching
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tabId = btn.dataset.tab;
+                    switchTab(tabId);
+                });
+            });
+
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Speech speed slider
+            const speedSlider = document.getElementById('speechSpeed');
+            if (speedSlider) {
+                speedSlider.addEventListener('input', (e) => {
+                    document.getElementById('speedValue').textContent = e.target.value + 'x';
+                });
+            }
+
+            // Star rating
+            document.querySelectorAll('.star').forEach(star => {
+                star.addEventListener('click', (e) => {
+                    const rating = parseInt(e.target.dataset.rating);
+                    setStarRating(rating);
+                });
+                
+                star.addEventListener('mouseover', (e) => {
+                    const rating = parseInt(e.target.dataset.rating);
+                    highlightStars(rating);
+                });
+            });
+
+            // Filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                });
+            });
+
+            // Drag and drop for dashboard widgets
+            enableDragAndDrop();
+        }
+
+        function enableDragAndDrop() {
+            const widgets = document.querySelectorAll('.widget[draggable="true"]');
+            
+            widgets.forEach(widget => {
+                widget.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', e.target.outerHTML);
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+            });
+
+            const dashboardGrid = document.getElementById('dashboardWidgets');
+            if (dashboardGrid) {
+                dashboardGrid.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                });
+
+                dashboardGrid.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    // Handle widget reordering logic here
+                    console.log('Widget dropped');
+                });
+            }
+        }
+
+        function switchSection(sectionName) {
+            // Update navigation
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.section === sectionName) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('active');
+            });
+
+            // Show selected section
+            const targetSection = document.getElementById(sectionName + '-section');
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('active');
+                AppState.currentSection = sectionName;
+            }
+
+            // Special handling for character section
+            if (sectionName === 'character') {
+                setTimeout(() => {
+                    initializeMainCharacter();
+                }, 100);
+            }
+        }
+
+        function switchTab(tabId) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+                content.classList.remove('active');
+            });
+
+            // Show selected tab content
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) {
+                targetTab.classList.remove('hidden');
+                targetTab.classList.add('active');
+            }
+        }
+
+        // 3D Background Animation
+        function init3DBackground() {
+            const canvas = document.getElementById('bgCanvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+
+            // Create floating particles
+            const particleGeometry = new THREE.BufferGeometry();
+            const particleCount = 100;
+            const positions = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 20;
+            }
+
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0x00ffff,
+                size: 0.05,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            const particles = new THREE.Points(particleGeometry, particleMaterial);
+            scene.add(particles);
+
+            camera.position.z = 10;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                particles.rotation.x += 0.001;
+                particles.rotation.y += 0.001;
+                
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // 3D Character System
+        const character = {
+            scene: null,
+            model: null,
+            mixer: null,
+            
+            wave: function() {
+                console.log('🤖 Character is waving!');
+                showNotification('Character waved at you! 👋', 'success');
+                this.playAnimation('wave');
+            },
+            
+            pointToElement: function(selector) {
+                console.log(`🤖 Character is pointing to ${selector}`);
+                showNotification('Character is guiding you!', 'info');
+                this.playAnimation('point');
+                
+                // Highlight the target element
+                const element = document.querySelector(selector);
+                if (element) {
+                    element.style.boxShadow = '0 0 20px var(--primary-cyan)';
+                    setTimeout(() => {
+                        element.style.boxShadow = '';
+                    }, 2000);
+                }
+            },
+            
+            celebrate: function() {
+                console.log('🤖 Character is celebrating!');
+                showNotification('Great job! 🎉', 'success');
+                this.playAnimation('celebrate');
+                awardPoints(10, 'character_interaction');
+            },
+            
+            playAnimation: function(animationName) {
+                // Placeholder for animation logic
+                console.log(`Playing animation: ${animationName}`);
+            }
+        };
+
+        function initializeCharacter() {
+            const canvas = document.getElementById('characterCanvas');
+            if (!canvas) return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+            
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.setClearColor(0x000000, 0);
+
+            // Create a simple 3D character placeholder
+            const geometry = new THREE.BoxGeometry(1, 2, 1);
+            const material = new THREE.MeshBasicMaterial({ 
+                color: 0x00ffff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const characterMesh = new THREE.Mesh(geometry, material);
+            scene.add(characterMesh);
+
+            camera.position.z = 5;
+            
+            character.scene = scene;
+            character.model = characterMesh;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                if (character.model) {
+                    character.model.rotation.y += 0.01;
+                }
+                
+                renderer.render(scene, camera);
+            }
+
+            animate();
+        }
+
+        function initializeMainCharacter() {
+            const canvas = document.getElementById('mainCharacterCanvas');
+            if (!canvas) return;
+
+            // Similar setup for main character canvas
+            initializeCharacter();
+        }
+
+        function updateCharacterTheme() {
+            const theme = document.getElementById('characterTheme').value;
+            console.log(`Updating character theme to: ${theme}`);
+            
+            if (character.model) {
+                switch(theme) {
+                    case 'cyberpunk':
+                        character.model.material.color.setHex(0xff0080);
+                        break;
+                    case 'elegant':
+                        character.model.material.color.setHex(0xffffff);
+                        break;
+                    case 'futuristic':
+                        character.model.material.color.setHex(0x00ff88);
+                        break;
+                    default:
+                        character.model.material.color.setHex(0x00ffff);
+                }
+            }
+            
+            showNotification(`Character theme changed to ${theme}!`, 'success');
+        }
+
+        function updateCharacterColor() {
+            const color = document.getElementById('characterColor').value;
+            console.log(`Updating character color to: ${color}`);
+            
+            if (character.model) {
+                character.model.material.color.setHex(color.replace('#', '0x'));
+            }
+            
+            showNotification('Character color updated!', 'success');
+        }
+
+        // AI Feature Functions
+        async function generateCode() {
+            const query = document.getElementById('codeQuery').value;
+            const language = document.getElementById('codeLanguage').value;
+            const responseArea = document.getElementById('codeResponse');
+
+            if (!query.trim()) {
+                showNotification('Please enter a code description', 'error');
+                return;
+            }
+
+            responseArea.innerHTML = '<div class="spinner"></div> Generating code...';
+
+            try {
+                const response = await fetch('/api/code', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        language: language
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    responseArea.innerHTML = `<strong>Generated ${language} Code:</strong><br><br>${result.response}`;
+                    awardPoints(15, 'code_generation');
+                    updateStats('todayCode');
+                    showNotification('Code generated successfully! 🚀', 'success');
+                } else {
+                    responseArea.innerHTML = `<span style="color: #ff4444;">Error: ${result.message || result.error}</span>`;
+                    showNotification('Failed to generate code', 'error');
+                }
+            } catch (error) {
+                responseArea.innerHTML = `<span style="color: #ff4444;">Network error: ${error.message}</span>`;
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        async function createContent() {
+            const type = document.getElementById('contentType').value;
+            const topic = document.getElementById('contentTopic').value;
+            const tone = document.getElementById('contentTone').value;
+            const responseArea = document.getElementById('contentResponse');
+
+            if (!topic.trim()) {
+                showNotification('Please enter a topic', 'error');
+                return;
+            }
+
+            responseArea.innerHTML = '<div class="spinner"></div> Creating content...';
+
+            try {
+                const response = await fetch('/api/content', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        type: type,
+                        topic: topic,
+                        tone: tone
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    responseArea.innerHTML = result.response;
+                    awardPoints(20, 'content_creation');
+                    updateStats('todayContent');
+                    showNotification('Content created successfully! ✨', 'success');
+                } else {
+                    responseArea.innerHTML = `<span style="color: #ff4444;">Error: ${result.message || result.error}</span>`;
+                    showNotification('Failed to create content', 'error');
+                }
+            } catch (error) {
+                responseArea.innerHTML = `<span style="color: #ff4444;">Network error: ${error.message}</span>`;
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        async function analyzeData() {
+            const type = document.getElementById('analysisType').value;
+            const data = document.getElementById('dataInput').value;
+            const responseArea = document.getElementById('analysisResponse');
+
+            if (!data.trim()) {
+                showNotification('Please enter data to analyze', 'error');
+                return;
+            }
+
+            responseArea.innerHTML = '<div class="spinner"></div> Analyzing data...';
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        type: type,
+                        data: data
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    responseArea.innerHTML = result.response;
+                    awardPoints(25, 'data_analysis');
+                    updateStats('todayRequests');
+                    showNotification('Data analysis completed! 📊', 'success');
+                } else {
+                    responseArea.innerHTML = `<span style="color: #ff4444;">Error: ${result.message || result.error}</span>`;
+                    showNotification('Failed to analyze data', 'error');
+                }
+            } catch (error) {
+                responseArea.innerHTML = `<span style="color: #ff4444;">Network error: ${error.message}</span>`;
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        async function translateText() {
+            const sourceLang = document.getElementById('sourceLanguage').value;
+            const targetLang = document.getElementById('targetLanguage').value;
+            const text = document.getElementById('translationText').value;
+            const responseArea = document.getElementById('translationResponse');
+
+            if (!text.trim()) {
+                showNotification('Please enter text to translate', 'error');
+                return;
+            }
+
+            responseArea.innerHTML = '<div class="spinner"></div> Translating text...';
+
+            try {
+                const response = await fetch('/api/translate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        source_lang: sourceLang,
+                        target_lang: targetLang
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    responseArea.innerHTML = result.response;
+                    awardPoints(10, 'translation');
+                    updateStats('todayRequests');
+                    showNotification('Text translated successfully! 🌍', 'success');
+                } else {
+                    responseArea.innerHTML = `<span style="color: #ff4444;">Error: ${result.message || result.error}</span>`;
+                    showNotification('Failed to translate text', 'error');
+                }
+            } catch (error) {
+                responseArea.innerHTML = `<span style="color: #ff4444;">Network error: ${error.message}</span>`;
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        async function convertToSpeech() {
+            const text = document.getElementById('ttsText').value;
+            const voiceType = document.getElementById('voiceType').value;
+            const speed = document.getElementById('speechSpeed').value;
+            const responseArea = document.getElementById('ttsResponse');
+
+            if (!text.trim()) {
+                showNotification('Please enter text to convert', 'error');
+                return;
+            }
+
+            responseArea.innerHTML = '<div class="spinner"></div> Converting to speech...';
+
+            try {
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        voice_type: voiceType,
+                        speed: speed
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    responseArea.innerHTML = `<p>${result.response}</p><p><em>Note: In a full implementation, this would generate actual audio playback.</em></p>`;
+                    awardPoints(5, 'text_to_speech');
+                    updateStats('todayRequests');
+                    showNotification('Text converted to speech! 🔊', 'success');
+                } else {
+                    responseArea.innerHTML = `<span style="color: #ff4444;">Error: ${result.message || result.error}</span>`;
+                    showNotification('Failed to convert text to speech', 'error');
+                }
+            } catch (error) {
+                responseArea.innerHTML = `<span style="color: #ff4444;">Network error: ${error.message}</span>`;
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        // Search functionality
+        let searchTimeout;
+        function performSmartSearch() {
+            const query = document.getElementById('smartSearchInput').value;
+            
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(async () => {
+                if (query.length > 2) {
+                    await executeSmartSearch(query);
+                }
+            }, 300);
+        }
+
+        function handleSearchKeypress(event) {
+            if (event.key === 'Enter') {
+                const query = document.getElementById('smartSearchInput').value;
+                executeSmartSearch(query);
+            }
+        }
+
+        async function executeSmartSearch(query) {
+            const resultsArea = document.getElementById('searchResults');
+            
+            if (!query.trim()) {
+                resultsArea.innerHTML = '<p>Enter a search query to get AI-powered results with intelligent suggestions.</p>';
+                return;
+            }
+
+            resultsArea.innerHTML = '<div class="spinner"></div> Searching with AI intelligence...';
+
+            try {
+                const response = await fetch('/api/smart-search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        query: query
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    resultsArea.innerHTML = result.response;
+                    awardPoints(5, 'smart_search');
+                    updateStats('todayRequests');
+                } else {
+                    resultsArea.innerHTML = `<span style="color: #ff4444;">Error: ${result.message || result.error}</span>`;
+                }
+            } catch (error) {
+                resultsArea.innerHTML = `<span style="color: #ff4444;">Network error: ${error.message}</span>`;
+            }
+        }
+
+        // Community functions
+        async function createForumPost() {
+            const title = document.getElementById('postTitle').value;
+            const content = document.getElementById('postContent').value;
+
+            if (!title.trim() || !content.trim()) {
+                showNotification('Please enter both title and content', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/create-post', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        content: content
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.id) {
+                    document.getElementById('postTitle').value = '';
+                    document.getElementById('postContent').value = '';
+                    showNotification('Post created successfully! 🎉', 'success');
+                    awardPoints(20, 'community_post');
+                    loadForumThreads();
+                } else {
+                    showNotification('Failed to create post', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        async function loadForumThreads() {
+            const threadsContainer = document.getElementById('forumThreads');
+            
+            try {
+                const response = await fetch('/api/get-threads');
+                const threads = await response.json();
+                
+                if (threads.length === 0) {
+                    threadsContainer.innerHTML = '<p>No discussions yet. Be the first to start a conversation!</p>';
+                } else {
+                    threadsContainer.innerHTML = threads.map(thread => `
+                        <div class="forum-post">
+                            <h5>${thread.title}</h5>
+                            <div class="meta">Posted on ${new Date(thread.timestamp).toLocaleDateString()}</div>
+                            <p>${thread.content.substring(0, 200)}${thread.content.length > 200 ? '...' : ''}</p>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                threadsContainer.innerHTML = '<p>Error loading discussions</p>';
+            }
+        }
+
+        // Recommendations system
+        async function loadRecommendations() {
+            const recommendationsContainer = document.getElementById('recommendations');
+            
+            try {
+                const response = await fetch('/api/recommendations');
+                const result = await response.json();
+                
+                if (result.success) {
+                    recommendationsContainer.innerHTML = result.response;
+                } else {
+                    recommendationsContainer.innerHTML = '<p>Unable to load personalized recommendations at this time.</p>';
+                }
+            } catch (error) {
+                recommendationsContainer.innerHTML = '<p>Try using more features to get personalized recommendations!</p>';
+            }
+        }
+
+        // User data and settings
+        async function loadUserSettings() {
+            try {
+                const response = await fetch('/api/user-settings');
+                const settings = await response.json();
+                
+                AppState.settings = { ...AppState.settings, ...settings };
+                applySettings();
+            } catch (error) {
+                console.log('Using default settings');
+            }
+        }
+
+        async function saveUserSettings() {
+            const settings = {
+                theme: document.getElementById('themeSelector').value,
+                defaultVoice: document.getElementById('defaultVoice').value,
+                defaultSpeed: document.getElementById('defaultSpeed').value,
+                emailNotifications: document.getElementById('emailNotifications').checked,
+                pushNotifications: document.getElementById('pushNotifications').checked,
+                achievementNotifications: document.getElementById('achievementNotifications').checked,
+                dataCollection: document.getElementById('dataCollection').checked,
+                publicProfile: document.getElementById('publicProfile').checked
+            };
+
+            try {
+                const response = await fetch('/api/user-settings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(settings)
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Settings saved successfully! ✅', 'success');
+                    AppState.settings = { ...AppState.settings, ...settings };
+                    applySettings();
+                } else {
+                    showNotification('Failed to save settings', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        function applySettings() {
+            // Apply theme
+            if (AppState.settings.theme) {
+                changeTheme(AppState.settings.theme);
+            }
+            
+            // Apply text size
+            if (AppState.settings.textSize) {
+                document.documentElement.style.fontSize = AppState.settings.textSize + 'rem';
+            }
+        }
+
+        async function loadUserData() {
+            try {
+                const response = await fetch('/api/gamification');
+                const data = await response.json();
+                
+                AppState.stats.points = data.points || 0;
+                AppState.stats.level = data.level || 1;
+                
+                updateUIStats();
+            } catch (error) {
+                console.log('Unable to load user data');
+            }
+        }
+
+        function updateUIStats() {
+            // Update sidebar stats
+            document.getElementById('userLevel').textContent = AppState.stats.level;
+            document.getElementById('userPoints').textContent = AppState.stats.points;
+            document.getElementById('userProgress').style.width = Math.min((AppState.stats.points % 100), 100) + '%';
+            
+            // Update quick stats
+            document.getElementById('todayAiRequests').textContent = AppState.stats.todayRequests;
+            document.getElementById('todayRequests').textContent = AppState.stats.todayRequests;
+            document.getElementById('todayCode').textContent = AppState.stats.todayCode;
+            document.getElementById('todayContent').textContent = AppState.stats.todayContent;
+            document.getElementById('todayPoints').textContent = AppState.stats.points;
+            
+            // Update gamification stats
+            document.getElementById('totalPoints').textContent = AppState.stats.points;
+            document.getElementById('currentLevel').textContent = AppState.stats.level;
+            document.getElementById('levelProgress').style.width = Math.min((AppState.stats.points % 100), 100) + '%';
+        }
+
+        function updateStats(statName) {
+            if (AppState.stats[statName] !== undefined) {
+                AppState.stats[statName]++;
+                AppState.stats.todayRequests++;
+                updateUIStats();
+            }
+        }
+
+        async function awardPoints(points, action) {
+            try {
+                const response = await fetch('/api/award-points', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        points: points,
+                        action: action
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.points !== undefined) {
+                    AppState.stats.points = result.points;
+                    AppState.stats.level = result.level;
+                    updateUIStats();
+                    
+                    // Show level up notification
+                    if (result.level > AppState.stats.level) {
+                        showNotification(`🎉 Level Up! You're now level ${result.level}!`, 'success');
+                    }
+                }
+            } catch (error) {
+                console.log('Unable to award points');
+            }
+        }
+
+        // Notifications system
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/api/notifications');
+                const notifications = await response.json();
+                
+                AppState.notifications = notifications;
+                updateNotificationsList();
+            } catch (error) {
+                console.log('Unable to load notifications');
+            }
+        }
+
+        function updateNotificationsList() {
+            const container = document.getElementById('notificationsList');
+            
+            if (AppState.notifications.length === 0) {
+                container.innerHTML = '<p>No new notifications</p>';
+            } else {
+                container.innerHTML = AppState.notifications.slice(0, 5).map(notif => `
+                    <div class="notification ${notif.type}">
+                        <strong>${notif.message}</strong>
+                        <small>${new Date(notif.timestamp).toLocaleString()}</small>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `<strong>${message}</strong>`;
+            
+            // Add to notifications list
+            AppState.notifications.unshift({
+                id: Date.now(),
+                message: message,
+                type: type,
+                timestamp: new Date().toISOString(),
+                read: false
+            });
+            
+            updateNotificationsList();
+            
+            // Show temporary notification
+            notification.style.position = 'fixed';
+            notification.style.top = '100px';
+            notification.style.right = '20px';
+            notification.style.zIndex = '3000';
+            notification.style.maxWidth = '300px';
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 4000);
+        }
+
+        function markAllNotificationsRead() {
+            AppState.notifications.forEach(notif => notif.read = true);
+            updateNotificationsList();
+            showNotification('All notifications marked as read', 'success');
+        }
+
+        // Theme and appearance
+        function toggleTheme() {
+            const toggle = document.getElementById('themeToggle');
+            toggle.classList.toggle('light');
+            
+            if (toggle.classList.contains('light')) {
+                document.documentElement.style.setProperty('--deep-dark', '#f5f5f5');
+                document.documentElement.style.setProperty('--dark-bg', '#ffffff');
+                AppState.settings.theme = 'light';
+            } else {
+                document.documentElement.style.setProperty('--deep-dark', '#0a0a0f');
+                document.documentElement.style.setProperty('--dark-bg', '#1a1a2e');
+                AppState.settings.theme = 'dark';
+            }
+        }
+
+        function changeTheme(theme) {
+            const selector = document.getElementById('themeSelector');
+            if (selector) {
+                selector.value = theme || 'dark';
+            }
+            
+            switch(theme) {
+                case 'light':
+                    document.documentElement.style.setProperty('--deep-dark', '#f5f5f5');
+                    document.documentElement.style.setProperty('--dark-bg', '#ffffff');
+                    document.documentElement.style.setProperty('--primary-cyan', '#0066cc');
+                    break;
+                case 'blue':
+                    document.documentElement.style.setProperty('--primary-cyan', '#0080ff');
+                    document.documentElement.style.setProperty('--neon-green', '#0080ff');
+                    break;
+                case 'purple':
+                    document.documentElement.style.setProperty('--primary-cyan', '#8800ff');
+                    document.documentElement.style.setProperty('--neon-green', '#ff00ff');
+                    break;
+                default:
+                    // Reset to default dark theme
+                    document.documentElement.style.setProperty('--deep-dark', '#0a0a0f');
+                    document.documentElement.style.setProperty('--dark-bg', '#1a1a2e');
+                    document.documentElement.style.setProperty('--primary-cyan', '#00ffff');
+                    document.documentElement.style.setProperty('--neon-green', '#00ff88');
+            }
+            
+            showNotification(`Theme changed to ${theme}!`, 'success');
+        }
+
+        function adjustTextSize(delta) {
+            AppState.settings.textSize += delta * 0.1;
+            AppState.settings.textSize = Math.max(0.8, Math.min(1.4, AppState.settings.textSize));
+            document.documentElement.style.fontSize = AppState.settings.textSize + 'rem';
+        }
+
+        function resetToDefaults() {
+            AppState.settings = {
+                theme: 'dark',
+                textSize: 1,
+                voiceType: 'default',
+                speechSpeed: 1.0
+            };
+            
+            applySettings();
+            
+            // Reset form values
+            document.getElementById('themeSelector').value = 'dark';
+            document.getElementById('defaultVoice').value = 'default';
+            document.getElementById('defaultSpeed').value = '1';
+            document.getElementById('emailNotifications').checked = true;
+            document.getElementById('pushNotifications').checked = true;
+            document.getElementById('achievementNotifications').checked = true;
+            document.getElementById('dataCollection').checked = false;
+            document.getElementById('publicProfile').checked = false;
+            
+            showNotification('Settings reset to defaults', 'success');
+        }
+
+        // Tutorial system
+        function startTutorial(tutorialType) {
+            console.log(`Starting tutorial: ${tutorialType}`);
+            
+            switch(tutorialType) {
+                case 'basics':
+                    startBasicTutorial();
+                    break;
+                case 'ai-features':
+                    startAIFeaturesTutorial();
+                    break;
+                case 'character':
+                    startCharacterTutorial();
+                    break;
+                case 'community':
+                    startCommunityTutorial();
+                    break;
+                default:
+                    showNotification('Tutorial started! Follow the highlighted elements.', 'info');
+            }
+        }
+
+        function startBasicTutorial() {
+            showNotification('Welcome to SOPIAI! Let\'s explore the basics...', 'info');
+            
+            const steps = [
+                { element: '.logo', message: 'This is SOPIAI v1.0.2 - your AI-powered student companion!' },
+                { element: '.nav-menu', message: 'Use this navigation menu to explore different features.' },
+                { element: '.character-container', message: 'Your 3D virtual assistant will guide you through the app.' },
+                { element: '.dashboard-grid', message: 'The dashboard shows your personalized widgets and quick actions.' }
+            ];
+            
+            runTutorialSteps(steps);
+        }
+
+        function startAIFeaturesTutorial() {
+            switchSection('ai-features');
+            showNotification('Let\'s explore the AI-powered features!', 'info');
+            
+            const steps = [
+                { element: '.feature-tabs', message: 'Choose from different AI tools: code generation, content creation, and more.' },
+                { element: '#code-gen', message: 'Generate code in multiple programming languages with AI assistance.' },
+                { element: '#content-creation', message: 'Create articles, essays, and other content with AI.' },
+                { element: '#data-analysis', message: 'Analyze data and get insights powered by AI.' }
+            ];
+            
+            runTutorialSteps(steps);
+        }
+
+        function startCharacterTutorial() {
+            switchSection('character');
+            showNotification('Meet your 3D virtual assistant!', 'info');
+            
+            setTimeout(() => {
+                character.wave();
+            }, 1000);
+        }
+
+        function startCommunityTutorial() {
+            switchSection('community');
+            showNotification('Connect with the SOPIAI community!', 'info');
+        }
+
+        function runTutorialSteps(steps) {
+            let currentStep = 0;
+            
+            function nextStep() {
+                if (currentStep < steps.length) {
+                    const step = steps[currentStep];
+                    const element = document.querySelector(step.element);
+                    
+                    if (element) {
+                        element.style.boxShadow = '0 0 20px var(--primary-cyan)';
+                        showNotification(step.message, 'info');
+                        
+                        setTimeout(() => {
+                            element.style.boxShadow = '';
+                            currentStep++;
+                            nextStep();
+                        }, 3000);
+                    } else {
+                        currentStep++;
+                        nextStep();
+                    }
+                } else {
+                    showNotification('Tutorial completed! You\'re ready to explore SOPIAI!', 'success');
+                    awardPoints(50, 'tutorial_completion');
+                }
+            }
+            
+            nextStep();
+        }
+
+        function openVideoTutorials() {
+            showNotification('Video tutorials would open in a real implementation', 'info');
+        }
+
+        // Feedback and rating system
+        function showFeedbackModal() {
+            document.getElementById('feedbackModal').style.display = 'block';
+        }
+
+        function closeFeedbackModal() {
+            document.getElementById('feedbackModal').style.display = 'none';
+            resetFeedbackForm();
+        }
+
+        function resetFeedbackForm() {
+            document.getElementById('feedbackFeature').value = 'general';
+            document.getElementById('feedbackComment').value = '';
+            setStarRating(0);
+        }
+
+        function setStarRating(rating) {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.textContent = '★';
+                    star.style.color = '#ffd700';
+                } else {
+                    star.textContent = '☆';
+                    star.style.color = '#ffffff';
+                }
+            });
+        }
+
+        function highlightStars(rating) {
+            const stars = document.querySelectorAll('.star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.style.color = '#ffd700';
+                } else {
+                    star.style.color = '#ffffff';
+                }
+            });
+        }
+
+        async function submitFeedback() {
+            const feature = document.getElementById('feedbackFeature').value;
+            const comment = document.getElementById('feedbackComment').value;
+            const rating = document.querySelectorAll('.star[style*="rgb(255, 215, 0)"]').length;
+
+            if (!comment.trim()) {
+                showNotification('Please enter your feedback', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/submit-feedback', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        feature: feature,
+                        comment: comment,
+                        rating: rating
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Thank you for your feedback! 🙏', 'success');
+                    closeFeedbackModal();
+                    awardPoints(10, 'feedback_submission');
+                } else {
+                    showNotification('Failed to submit feedback', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error occurred', 'error');
+            }
+        }
+
+        // Social and export features
+        function shareToSocial() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'SOPIAI v1.0.2',
+                    text: 'Check out this amazing AI-powered student tool!',
+                    url: window.location.href
+                });
+            } else {
+                // Fallback for browsers that don't support Web Share API
+                const shareText = `Check out SOPIAI v1.0.2 - Revolutionary AI Student Tool! ${window.location.href}`;
+                navigator.clipboard.writeText(shareText).then(() => {
+                    showNotification('Share text copied to clipboard!', 'success');
+                });
+            }
+        }
+
+        function exportContent() {
+            showNotification('Export feature would download your data in a real implementation', 'info');
+        }
+
+        function exportUserData() {
+            const userData = {
+                settings: AppState.settings,
+                stats: AppState.stats,
+                notifications: AppState.notifications
+            };
+            
+            const dataStr = JSON.stringify(userData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = 'sopiai-user-data.json';
+            link.click();
+            
+            showNotification('User data exported successfully!', 'success');
+        }
+
+        // Initialize when DOM is loaded
+        console.log('🚀 SOPIAI v1.0.2 JavaScript loaded');
+    </script>
+</body>
+</html>
